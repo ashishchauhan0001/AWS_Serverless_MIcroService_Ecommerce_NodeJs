@@ -1,0 +1,76 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: achauhan17
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: authService
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: 'us-east-1'
+  environment:
+    COGNITO_CLIENT_SECRET: ${ssm:/CLIENT_SECRET}  # Replace with your actual client secret from Cognito
+    CLIENT_ID: ${ssm:/CLIENT_ID}
+  iamRoleStatements:
+    - Effect: 'Allow'
+      Action:
+        - dynamodb:PutItem
+      Resource: 
+        - arn:aws:dynamodb:us-east-1:182399687943:table/Users
+
+resources:
+  Resources:
+    UserTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: Users
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S # string type
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH # HASH = Primary key
+
+functions:
+  hello:
+    handler: handler.hello
+    events:
+      - httpApi:
+          path: /
+          method: get
+  signUp:
+    handler: handlers/signUp.signUp
+    events:
+      - httpApi:
+          path: /sign-up
+          method: post
+  confirmSignUp:        
+    handler: handlers/confirmSignUp.confirmSignUp
+    events:
+      - httpApi:
+          path: /confirm-sign-up
+          method: post
+  signIn:
+    handler: handlers/signIn.signIn
+    events:
+      - httpApi:
+          path: /sign-in
+          method: post
+  signOut:
+    handler: handlers/signOut.signOut
+    events:
+      - httpApi:
+          path: /sign-out
+          method: post
+  forgetPassword:
+    handler: handlers/forgetPassword.forgetPassword
+    events:
+      - httpApi:
+          path: /forget-password
+          method: post
+  confirmPassword:
+    handler: handlers/confirmForgotPassword.confirmForgotPassword
+    events:
+      - httpApi:
+          path: /confirm-password
+          method: post

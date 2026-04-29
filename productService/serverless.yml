@@ -1,0 +1,98 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: achauhan17
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: productService
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  httpApi: # this for the login logout user authorization using JWT tokens
+     authorizers:
+        myCognitoAuth:
+          identitySource: $request.header.Authorization
+          issuerUrl: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_VPvW1sI0B
+          audience:
+            -  2ne7s5q8n4lumnh8tuhm7pfg7c
+  environment:
+    BUCKET_NAME: products-images-ashish-chauhan-0001
+    DYNAMO_TABLE: Products
+    SNS_TOPIC_ARN: arn:aws:sns:us-east-1:182399687943:ProductCleanupTopic
+  iamRoleStatements:
+    - Effect: 'Allow'
+      Action:
+        - 's3:PutObject'
+      Resource: arn:aws:s3:::products-images-ashish-chauhan-0001/*
+    - Effect: 'Allow'
+      Action:
+        - 'dynamodb:PutItem' 
+        - 'dynamodb:UpdateItem' 
+        - 'dynamodb:Scan'
+        - 'dynamodb:DeleteItem'
+      Resource: arn:aws:dynamodb:us-east-1:182399687943:table/Products
+    - Effect: 'Allow'
+      Action:
+        - sns:Publish
+      Resource: arn:aws:sns:us-east-1:182399687943:ProductCleanupTopic
+  
+  # Uncomment to easily set up a custom domain. Read the docs for more details:
+  # https://www.serverless.com/framework/docs/providers/aws/guide/domains
+  # domain: api.example.com
+
+resources:
+  Resources:
+    ProductsImageBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: products-images-ashish-chauhan-0001
+    ProductTable: # this should be CategoryTable
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: Products
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S # Data type String
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH # primary key is fileName for partitioning 
+        SSESpecification:
+          SSEEnabled: true
+          SSEType: KMS
+    ProductCleanupTopic: # this is for the AWS SNS topic implementation
+      Type: AWS::SNS::Topic
+      Properties:
+        TopicName: ProductCleanupTopic
+    CategoryCleanupSubscription:
+      Type: AWS::SNS::Subscription
+      Properties:
+        TopicArn: arn:aws:sns:us-east-1:182399687943:ProductCleanupTopic
+        Protocol: email
+        Endpoint: aakkichauhan321@gmail.com
+
+
+functions:
+  getUploadUrl:
+    handler: handlers/getUploadUrl.getUploadUrl
+    events:
+      - httpApi:
+          path: /upload-url
+          method: post
+          authorizer:
+            name: myCognitoAuth
+  getApprovedProducts:
+    handler: handlers/getApprovedProducts.getApprovedProducts
+    events:
+      - httpApi:
+          path: /approved-products
+          method: get
+  updateProductImage:
+    handler: handlers/updateProductImage.updateProductImage
+    events:
+      - s3:
+          bucket: products-images-ashish-chauhan-0001
+          event: s3:ObjectCreated:Put
+          existing: true
+  cleanupCategories:
+    handler: handlers/cleanupProducts.cleanupProducts
+    events:
+      -  schedule: rate(2 minutes) # this is for the event bridge configurations to check in every 2 nins if a field has more than 1 hour of data whose url is not yet updated with teh image delete it

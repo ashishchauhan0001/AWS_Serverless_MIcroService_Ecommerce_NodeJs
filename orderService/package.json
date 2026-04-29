@@ -1,0 +1,13 @@
+{
+  "type": "module",
+  "name": "productService",
+  "version": "1.0.0",
+  "description": "Product Service",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1032.0",
+    "@aws-sdk/client-s3": "^3.x.x",
+    "@aws-sdk/client-ses": "^3.1037.0",
+    "@aws-sdk/s3-request-presigner": "^3.x.x",
+    "axios": "^1.15.2"
+  }
+}

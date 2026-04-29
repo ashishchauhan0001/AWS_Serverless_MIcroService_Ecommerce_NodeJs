@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "name": "productCategory",
+  "version": "1.0.0",
+  "description": "product category for the porject of E-COmmerece",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.x.x",
+    "@aws-sdk/s3-request-presigner": "^3.x.x",
+    "@aws-sdk/client-dynamodb": "^3.1032.0"
+  }
+}

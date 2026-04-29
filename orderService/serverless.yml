@@ -1,0 +1,63 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: achauhan17
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: orderService
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  environment:
+    DYNAMO_TABLE: Orders
+    PRODUCTS_API_URL: https://mm9rptopz9.execute-api.us-east-1.amazonaws.com/approved-products
+    SQS_QUEUE_URL: https://sqs.us-east-1.amazonaws.com/182399687943/OrderQueue
+    SOURCE_EMAIL: aakkichauhan321@gmail.com 
+  iamRoleStatements:
+    - Effect: 'Allow'
+      Action:
+        - 'dynamodb:PutItem'
+        - 'sqs:SendMessage'
+        - 'sqs:ReceiveMessage'
+        - 'sqs:DeleteMessage'
+        - 'ses:SendEmail'
+      Resource: 
+        - Fn::GetAtt: [OrderTable, Arn]
+        - Fn::GetAtt: [OrderQueue, Arn]
+        - arn:aws:ses:us-east-1:182399687943:identity/aakkichauhan321@gmail.com
+
+
+resources:
+  Resources:
+    OrderTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: Orders
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S # Data type String
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH # primary key is fileName for partitioning
+    OrderQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: OrderQueue
+    OrderServiceEmailIdentity: # verifying our email so that we can send emails to other using this email.
+      Type: AWS::SES::EmailIdentity
+      Properties:
+        EmailIdentity: aakkichauhan321@gmail.com
+
+functions:
+  placeOrder:
+    handler: handlers/placeOrder.placeOrder
+    events:
+      - httpApi:
+          path: /place-order
+          method: post
+  processOrder:
+    handler: handlers/processOrder.processOrder
+    events:
+      -  sqs:
+           arn:
+             Fn::GetAtt: [OrderQueue, Arn]
+             

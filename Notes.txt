@@ -1,0 +1,6 @@
+- for configure aws - `aws configure`
+- for downloading serverless in NodeJs - `npm i serverless`
+- for creating the app use - `serverless` on the cmd 
+- for deploying a lambda function - `serverless deploy` or `sls deploy`
+- for deploying a single function - `serverless deplpoy function--function<funtionName>
+- for registering anything on AWS System Manager -> `aws ssm put-parameter --name CLIENT_ID --value <value></value> --type String`

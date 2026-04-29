@@ -1,0 +1,10 @@
+{
+  "type": "module",
+  "name": "authService",
+  "version": "1.0.0",
+  "description": "Auth service with Cognito",
+  "dependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.0.0",
+    "@aws-sdk/client-dynamodb": "^3.1032.0"
+  }
+}

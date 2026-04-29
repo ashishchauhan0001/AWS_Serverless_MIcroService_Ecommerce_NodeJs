@@ -1,0 +1,54 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: achauhan17
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: bannerService
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: us-east-1
+  environment:
+    BUCKET_NAME: banner-image-ads-ashish-chauhan-0001
+    DYNAMODB_TABLE: Banners
+  iamRoleStatements:
+    - Effect: 'Allow'
+      Action:
+        - 's3:PutObject'
+      Resource: arn:aws:s3:::banner-image-ads-ashish-chauhan-0001/*
+    - Effect: 'Allow'
+      Action:
+        - 'dynamodb:PutItem' 
+      Resource: arn:aws:dynamodb:us-east-1:182399687943:table/Banners
+
+resources:
+  Resources:
+    BannerImageBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: banner-image-ads-ashish-chauhan-0001
+    BannersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: Banners 
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: fileName
+            AttributeType: S # Data type String
+        KeySchema:
+          - AttributeName: fileName
+            KeyType: HASH # primary key is fileName for partitioning 
+
+functions:
+  uploadBanner:
+    handler: handlers/uploadBanner.getUploadUrl
+    events:
+      - httpApi:
+          path: /upload-banner
+          method: post
+  confirmUpload:
+    handler: handlers/confirmUpload.confirmUpload
+    events:
+      -  s3:
+           bucket: banner-image-ads-ashish-chauhan-0001
+           event: s3:ObjectCreated:Put
+           existing: true

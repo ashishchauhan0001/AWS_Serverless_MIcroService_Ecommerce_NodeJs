@@ -1,0 +1,90 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: achauhan17
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: categoryService
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  environment:
+    BUCKET_NAME: category-images-ashish-chauhan-0001
+    DYNAMO_TABLE: Categories
+    SNS_TOPIC_ARN: arn:aws:sns:us-east-1:182399687943:CategoryCleanupTopic
+  iamRoleStatements:
+    - Effect: 'Allow'
+      Action:
+        - 's3:PutObject'
+      Resource: arn:aws:s3:::category-images-ashish-chauhan-0001/*
+    - Effect: 'Allow'
+      Action:
+        - 'dynamodb:PutItem' 
+        - 'dynamodb:UpdateItem' 
+        - 'dynamodb:Scan'
+        - 'dynamodb:DeleteItem'
+      Resource: arn:aws:dynamodb:us-east-1:182399687943:table/Categories
+    - Effect: 'Allow'
+      Action:
+        - sns:Publish
+      Resource: arn:aws:sns:us-east-1:182399687943:CategoryCleanupTopic
+  
+resources:
+  Resources:
+    # CategoryImageBucket:
+    #   DeletionPolicy: Retain
+    #   Type: AWS::S3::Bucket
+    #   Properties:
+    #     BucketName: category-images-ashish-chauhan-0001
+    # BannersTable: # this should be CategoryTable
+    #   DeletionPolicy: Retain
+    #   Type: AWS::DynamoDB::Table
+    #   Properties:
+    #     TableName: Categories
+    #     BillingMode: PAY_PER_REQUEST
+    #     AttributeDefinitions:
+    #       - AttributeName: fileName
+    #         AttributeType: S # Data type String
+    #     KeySchema:
+    #       - AttributeName: fileName
+    #         KeyType: HASH # primary key is fileName for partitioning
+    #     SSESpecification:
+    #       SSEEnabled: true
+    #       SSEType: KMS
+    CategoryCleanupTopic: # this is for the AWS SNS topic implementation
+      Type: AWS::SNS::Topic
+      Properties:
+        TopicName: CategoryCleanupTopic
+    CategoryCleanupSubscription:
+      Type: AWS::SNS::Subscription
+      Properties:
+        TopicArn: arn:aws:sns:us-east-1:182399687943:CategoryCleanupTopic
+        Protocol: email
+        Endpoint: aakkichauhan321@gmail.com
+
+
+
+
+functions:
+  getUploadUrl:
+    handler: handlers/getUploadUrl.getUploadUrl
+    events:
+      - httpApi:
+          path: /upload-category
+          method: post
+  getAllCategories:
+    handler: handlers/getAllCategories.getAllCategories
+    events:
+      - httpApi:
+          path: /get-categories
+          method: get
+  updateCategoryImage:
+    handler: handlers/updateCategoryImage.updateCategoryImage
+    events:
+      -  s3:
+            bucket: category-images-ashish-chauhan-0001
+            event: s3:ObjectCreated:Put
+            existing: true
+  cleanupCategories:
+    handler: handlers/cleanupCategories.cleanupCategories
+    events:
+      -  schedule: rate(2 minutes) # this is for the event bridge configurations 
+  
